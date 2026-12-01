@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QCM de révision – Informatique 7ème année</title>
+<style>
+:root{--blue:#2457c5;--blue2:#173f99;--bg:#eef2f8;--ink:#17233b;--muted:#65728a;--line:#dce3ef;--green:#168451;--red:#c23b45}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,Helvetica,sans-serif;min-height:100vh}
+header{background:linear-gradient(120deg,#173f99,#3676dc);color:#fff;padding:16px 4%;box-shadow:0 3px 12px #17233b22}
+.header-inner{max-width:1250px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:15px}
+h1{font-size:clamp(21px,2.5vw,32px);margin:0 0 5px} header p{margin:0;color:#e4edff}
+main{max-width:1200px;margin:22px auto;padding:0 20px 30px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:clamp(22px,3vw,42px);box-shadow:0 8px 28px #263b6010}
+#startScreen{text-align:center;max-width:900px;margin:8vh auto}
+#startScreen p{line-height:1.6;color:var(--muted);font-size:18px}
+.student{max-width:420px;margin:22px auto}
+.student input{width:100%;padding:15px;border:1px solid var(--line);border-radius:10px;font-size:18px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.pill{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;font-weight:700;font-size:17px}
+.timer{font-variant-numeric:tabular-nums;color:var(--blue2)}
+.progress-wrap{height:10px;background:#dfe6f1;border-radius:20px;overflow:hidden;margin:12px 0 20px}
+.progress{height:100%;width:0;background:#3975dc;transition:width .2s}
+.question-meta{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:15px;margin-bottom:18px}
+h2{font-size:clamp(22px,2.6vw,31px);line-height:1.35;margin:0 0 26px}
+.answers{display:grid;gap:14px}
+.answer{display:flex;align-items:center;gap:15px;border:2px solid var(--line);border-radius:13px;padding:17px 18px;cursor:pointer;font-size:clamp(17px,1.7vw,21px);line-height:1.35}
+.answer:hover{border-color:#7d9ee2;background:#f8faff}
+.answer.selected{border-color:var(--blue);background:#eef4ff}
+.answer input{width:21px;height:21px;accent-color:var(--blue);flex:none}
+.controls{display:flex;justify-content:space-between;gap:12px;margin-top:28px;flex-wrap:wrap}
+button{border:0;border-radius:10px;padding:14px 22px;font-size:17px;font-weight:700;cursor:pointer}
+button:disabled{opacity:.4;cursor:not-allowed}
+.primary{background:var(--blue);color:white}.secondary{background:#edf1f8;color:#263650}.finish{background:var(--green);color:white}
+.small{font-size:14px;color:var(--muted);margin-top:16px}
+#result{display:none}
+.score{font-size:64px;font-weight:800;color:var(--blue);text-align:center;margin:8px 0}
+.result-sub{text-align:center;color:var(--muted);margin-bottom:22px;font-size:17px}
+.result-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}
+.stat{background:#f4f7fc;border-radius:12px;padding:16px;text-align:center}
+.stat strong{display:block;font-size:27px;margin-bottom:4px}
+.review{border-top:1px solid var(--line);padding:17px 0}
+.review p{margin:7px 0;line-height:1.45}
+.good{color:var(--green);font-weight:700}.bad{color:var(--red);font-weight:700}
+@media(max-width:650px){.result-stats{grid-template-columns:1fr}.header-inner{align-items:flex-start;flex-direction:column}.controls button{flex:1}}
+@media print{header,.controls{display:none!important}body{background:#fff}main{max-width:none;margin:0}.card{box-shadow:none}}
+</style>
+</head>
+<body>
+<header><div class="header-inner"><div><h1>QCM de révision – Informatique</h1><p>7ème année de base · Révision des cours étudiés</p></div><strong>30 questions · 30 minutes · /30</strong></div></header>
+<main>
+<div id="startScreen" class="card">
+<h2>Bienvenue au QCM !</h2>
+<p>Ce QCM porte sur les cours étudiés : découverte de l’ordinateur, composants internes, supports de stockage, systèmes d’exploitation et comparaison des performances du matériel.</p>
+<p><strong>Consignes :</strong> choisissez une seule réponse par question. Vous pouvez revenir aux questions précédentes. Une question vaut 1 point. La note et la correction détaillée s’afficheront à la fin.</p>
+<div class="student"><input id="studentName" type="text" placeholder="Nom et prénom (facultatif)" autocomplete="off"></div>
+<button class="primary" onclick="startQuiz()">Commencer le QCM</button>
+<p class="small">L’ordre des questions est mélangé automatiquement à chaque lancement sur chaque ordinateur. Le chronomètre démarre au lancement.</p>
+</div>
+<section id="quiz" style="display:none">
+<div class="topbar">
+<div class="pill" id="counter">Question 1 / 30</div>
+<div class="pill timer" id="timer">Temps restant : 30:00</div>
+<button class="secondary" onclick="toggleFullscreen()">⛶ Plein écran</button>
+</div>
+<div class="progress-wrap"><div class="progress" id="progress"></div></div>
+<div class="card">
+<div class="question-meta"><span id="topic">Cours</span><span>1 point</span></div>
+<h2 id="questionText"></h2>
+<div class="answers" id="answers"></div>
+<div class="controls">
+<button class="secondary" id="prevBtn" onclick="move(-1)">← Précédent</button>
+<button class="primary" id="nextBtn" onclick="move(1)">Suivant →</button>
+<button class="finish" id="finishBtn" onclick="finishQuiz()">Terminer le QCM</button>
+</div>
+<div class="small">Les réponses sont conservées lorsque vous changez de question.</div>
+</div>
+</section>
+<section id="result" class="card">
+<h2 style="text-align:center">Résultat du QCM</h2>
+<div id="studentResult" class="result-sub"></div>
+<div class="score" id="score">0 / 30</div>
+<div class="result-sub" id="appreciation"></div>
+<div class="result-stats">
+<div class="stat"><strong id="correctCount" class="good">0</strong>Bonnes réponses</div>
+<div class="stat"><strong id="wrongCount" class="bad">0</strong>Réponses incorrectes</div>
+<div class="stat"><strong id="blankCount">0</strong>Sans réponse</div>
+</div>
+<h2 style="font-size:22px;margin-top:28px">Correction détaillée</h2>
+<div id="review"></div>
+<div class="controls"><button class="primary" onclick="window.print()">Imprimer le résultat</button><button class="secondary" onclick="location.reload()">Recommencer avec un nouvel ordre</button></div>
+</section>
+</main>
+<script>
+const questions = [{"topic": "Cours 1 – Informatique", "q": "L’informatique regroupe principalement les techniques qui permettent de…", "a": ["traiter, stocker et transmettre des informations", "fabriquer uniquement des ordinateurs", "dessiner uniquement des images", "réparer les appareils électriques"], "c": 0, "e": "L’informatique permet de traiter, stocker et transmettre des informations à l’aide d’appareils numériques et de programmes."}, {"topic": "Cours 1 – Informations", "q": "Lequel de ces éléments est une information de type son ?", "a": ["Une photographie", "Une adresse écrite", "Un message vocal", "Un dessin"], "c": 2, "e": "Un message vocal est une information de type son."}, {"topic": "Cours 1 – Ordinateur", "q": "Quelle opération consiste à conserver une information dans un fichier ?", "a": ["Recevoir", "Traiter", "Stocker", "Restituer"], "c": 2, "e": "Stocker signifie conserver les informations."}, {"topic": "Cours 1 – Types d’ordinateurs", "q": "Quelle caractéristique correspond à un ordinateur portable ?", "a": ["Ses composants sont intégrés dans son boîtier", "Il doit toujours être installé sur un bureau", "Il ne possède jamais de batterie", "Il fonctionne sans écran"], "c": 0, "e": "Les principaux composants d’un ordinateur portable sont intégrés dans son boîtier. Il peut fonctionner avec une batterie."}, {"topic": "Cours 1 – Périphériques", "q": "Quel périphérique permet de numériser un document papier ?", "a": ["Le haut-parleur", "Le scanner", "Le projecteur", "Le clavier"], "c": 1, "e": "Le scanner permet de numériser des documents et des images."}, {"topic": "Cours 1 – Périphériques", "q": "Un élève utilise un écran tactile. Pourquoi est-il classé comme périphérique d’entrée/sortie ?", "a": ["Il imprime et numérise des documents", "Il affiche des informations et reçoit les actions tactiles", "Il enregistre uniquement du son", "Il stocke définitivement les fichiers"], "c": 1, "e": "L’écran tactile affiche des informations (sortie) et reçoit les actions de l’utilisateur (entrée)."}, {"topic": "Cours 1 – Périphériques", "q": "Quel groupe contient uniquement des périphériques d’entrée ?", "a": ["Clavier, souris, microphone", "Écran, imprimante, projecteur", "Haut-parleur, casque, écran", "Imprimante, scanner, écran"], "c": 0, "e": "Le clavier, la souris et le microphone envoient des informations vers l’ordinateur."}, {"topic": "Cours 1 – Logiciels", "q": "Lequel est un exemple de système d’exploitation ?", "a": ["La souris", "Windows", "Le clavier", "Le scanner"], "c": 1, "e": "Windows est un système d’exploitation, donc un logiciel."}, {"topic": "Cours 2 – Composants internes", "q": "Quel est le rôle principal de la carte mère ?", "a": ["Fournir l’énergie électrique", "Relier les principaux composants et permettre les échanges", "Conserver les photos durablement", "Évacuer toute la chaleur"], "c": 1, "e": "La carte mère relie les composants internes et permet les échanges d’informations entre eux."}, {"topic": "Cours 2 – Processeur", "q": "Lorsqu’un programme doit exécuter des instructions, quel composant réalise les traitements nécessaires ?", "a": ["Le processeur (CPU)", "Le bloc d’alimentation", "La carte son", "Le disque dur externe"], "c": 0, "e": "Le processeur exécute les instructions et effectue les traitements."}, {"topic": "Cours 2 – Mémoire RAM", "q": "Que devient le contenu de la mémoire RAM lorsque l’ordinateur est éteint ?", "a": ["Il est conservé définitivement", "Il est transféré automatiquement dans la ROM", "Il est perdu", "Il est imprimé"], "c": 2, "e": "La RAM est une mémoire temporaire : son contenu est perdu lorsque l’ordinateur est éteint."}, {"topic": "Cours 2 – Mémoire ROM", "q": "La mémoire ROM contient notamment des informations nécessaires…", "a": ["au démarrage de l’ordinateur", "à l’impression des documents", "au stockage des photos personnelles", "à la connexion du clavier uniquement"], "c": 0, "e": "La ROM contient des informations nécessaires au démarrage et au fonctionnement de base de l’ordinateur."}, {"topic": "Cours 2 – HDD et SSD", "q": "Quelle affirmation décrit correctement un SSD ?", "a": ["Il utilise des disques magnétiques en rotation", "Il possède obligatoirement des pièces mécaniques en mouvement", "Il utilise une mémoire électronique sans pièces mécaniques en rotation", "Il sert uniquement à refroidir le processeur"], "c": 2, "e": "Le SSD utilise une mémoire électronique et ne possède pas de pièces mécaniques en rotation."}, {"topic": "Cours 2 – HDD et SSD", "q": "Selon le cours, quel support est généralement plus sensible aux chocs à cause de ses pièces mécaniques ?", "a": ["Le SSD", "Le HDD", "La mémoire ROM", "La carte graphique"], "c": 1, "e": "Le HDD utilise des disques magnétiques en rotation et est généralement plus sensible aux chocs."}, {"topic": "Cours 2 – Carte graphique", "q": "Quel composant intervient principalement dans le traitement des images et des éléments graphiques ?", "a": ["La carte son", "La carte réseau", "La carte graphique (GPU)", "Le bloc d’alimentation"], "c": 2, "e": "La carte graphique traite et génère les images et les éléments graphiques."}, {"topic": "Cours 2 – Carte son", "q": "Quel composant gère les informations audio provenant notamment d’un microphone ?", "a": ["La carte son", "La carte mère uniquement", "Le processeur graphique", "Le système de refroidissement"], "c": 0, "e": "La carte son gère les informations audio, y compris les sons provenant d’un microphone."}, {"topic": "Cours 2 – Carte réseau", "q": "Quel composant permet à l’ordinateur de se connecter à un réseau par Ethernet ou Wi-Fi ?", "a": ["La carte graphique", "La carte réseau", "La mémoire ROM", "Le bloc d’alimentation"], "c": 1, "e": "La carte réseau permet la connexion au réseau et l’échange de données."}, {"topic": "Cours 2 – Alimentation et refroidissement", "q": "Quel est le rôle du système de refroidissement ?", "a": ["Fournir l’énergie électrique", "Relier les composants", "Évacuer la chaleur produite par les composants", "Stocker les programmes"], "c": 2, "e": "Le système de refroidissement évacue la chaleur afin de maintenir les composants à une température adaptée."}, {"topic": "Cours 2 – Fonctionnement", "q": "Lorsqu’un élève ouvre un logiciel, quelle séquence simplifiée correspond au cours ?", "a": ["RAM → HDD/SSD → processeur", "HDD/SSD → RAM → processeur", "Processeur → ROM → clavier", "Écran → RAM → HDD/SSD"], "c": 1, "e": "Le programme est conservé sur le HDD/SSD, ses données sont chargées en RAM, puis le processeur exécute les instructions."}, {"topic": "Cours 3 – Supports de stockage", "q": "Qu’est-ce qu’un support de stockage ?", "a": ["Un dispositif physique permettant d’enregistrer et de conserver des données", "Un programme qui affiche des images", "Un périphérique utilisé uniquement pour saisir du texte", "Un composant qui refroidit l’ordinateur"], "c": 0, "e": "Un support de stockage permet d’enregistrer et de conserver des données numériques de manière durable."}, {"topic": "Cours 3 – Capacité", "q": "Dans les unités étudiées en classe, 1 Ko correspond à…", "a": ["100 octets", "1 000 octets", "1 024 octets", "1 024 bits"], "c": 2, "e": "Selon la convention utilisée dans le cours : 1 Ko = 1 024 octets."}, {"topic": "Cours 3 – Espace libre", "q": "Un disque possède une capacité de 500 Go et un espace libre de 200 Go. Que représente 200 Go ?", "a": ["La capacité totale du disque", "L’espace encore disponible pour enregistrer des données", "La quantité de données obligatoirement supprimées", "La taille de la RAM"], "c": 1, "e": "L’espace libre est la quantité d’espace qui reste disponible pour enregistrer de nouvelles données."}, {"topic": "Cours 3 – Disque interne/externe", "q": "Quelle proposition distingue correctement un disque dur interne d’un disque dur externe ?", "a": ["Le disque interne est installé dans l’ordinateur ; l’externe est amovible", "Le disque interne est toujours un SSD ; l’externe est toujours un HDD", "Le disque externe ne peut pas stocker de fichiers", "Le disque interne sert uniquement à transférer des fichiers"], "c": 0, "e": "Interne/externe indique la position du support par rapport à l’ordinateur."}, {"topic": "Cours 3 – Choisir un support", "q": "Un élève veut transporter un petit document vers l’ordinateur du collège. Quel support est le plus adapté parmi ceux étudiés ?", "a": ["La mémoire RAM", "La clé USB", "La mémoire ROM", "Le processeur"], "c": 1, "e": "La clé USB est facilement transportable et permet de transférer des fichiers."}, {"topic": "Cours 3 – Choisir un support", "q": "Un photographe veut enregistrer des photos directement avec un appareil photo compatible. Quel support peut-il utiliser ?", "a": ["Une carte mémoire", "Un bloc d’alimentation", "Une carte son", "La mémoire RAM de l’ordinateur"], "c": 0, "e": "Une carte mémoire peut être utilisée dans un appareil photo pour stocker des photos et des vidéos."}, {"topic": "Cours 3 – Sauvegarde", "q": "Pour sauvegarder plusieurs centaines de gigaoctets de vidéos en dehors de son ordinateur, quel support est adapté ?", "a": ["Un disque dur externe", "Une souris", "Un microphone", "La mémoire ROM"], "c": 0, "e": "Le disque dur externe permet de sauvegarder et de transporter une grande quantité de données."}, {"topic": "Cours 4 – Système d’exploitation", "q": "Quel est le rôle d’un système d’exploitation ?", "a": ["Gérer les ressources de l’appareil et permettre l’utilisation des applications", "Augmenter physiquement la capacité du disque", "Remplacer tous les périphériques", "Imprimer automatiquement les documents"], "c": 0, "e": "Le système d’exploitation gère les ressources de l’appareil et permet à l’utilisateur d’utiliser ses applications."}, {"topic": "Cours 4 – Systèmes d’exploitation", "q": "Quel système d’exploitation est généralement utilisé sur un iPhone ?", "a": ["Android", "Windows", "iOS", "Linux"], "c": 2, "e": "Le cours associe l’iPhone au système d’exploitation iOS."}, {"topic": "Cours 4 – Systèmes d’exploitation", "q": "Quel système d’exploitation peut être utilisé sur un smartphone Samsung ?", "a": ["macOS", "Android", "iOS", "Windows uniquement"], "c": 1, "e": "Le cours associe le smartphone Samsung à Android."}, {"topic": "Performances du matériel", "q": "Selon les critères étudiés, quelle caractéristique indique la quantité de données qu’un ordinateur peut conserver ?", "a": ["La fréquence du processeur", "La capacité de stockage", "La capacité de la RAM uniquement", "La taille de l’écran"], "c": 1, "e": "La capacité de stockage représente la quantité de données que l’ordinateur peut conserver."}, {"topic": "Performances du matériel", "q": "Un ordinateur possède 8 Go de RAM et un autre 4 Go. Selon le cours, lequel peut gérer davantage de programmes simultanément ?", "a": ["Celui qui possède 8 Go de RAM", "Celui qui possède 4 Go de RAM", "Les deux obligatoirement de la même manière", "Impossible de comparer les capacités de RAM"], "c": 0, "e": "Une capacité de RAM plus grande permet généralement de gérer plusieurs programmes simultanément."}, {"topic": "Performances du matériel", "q": "La fréquence du processeur est généralement exprimée en…", "a": ["Go", "Ko", "GHz", "Octets"], "c": 2, "e": "La fréquence du processeur est généralement exprimée en GHz."}, {"topic": "Performances du matériel", "q": "Le PC A possède 8 Go de RAM, 256 Go de stockage et 3 GHz. Le PC B possède 4 Go de RAM, 512 Go de stockage et 2 GHz. Quelle conclusion est correcte ?", "a": ["Le PC A est meilleur selon les trois critères", "Le PC B est meilleur selon les trois critères", "Le PC A a plus de RAM et une fréquence plus élevée, mais le PC B a plus de stockage", "Les deux PC ont exactement les mêmes caractéristiques"], "c": 2, "e": "Le PC A possède plus de RAM et une fréquence plus élevée ; le PC B possède une capacité de stockage plus grande. Le choix dépend des besoins."}];
+let quizQuestions=[], answers={}, current=0, remaining=30*60, interval=null, submitted=false;
+function shuffleQuestions(){
+ const shuffled=[...questions];
+ for(let i=shuffled.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];}
+ return shuffled;
+}
+function startQuiz(){
+ quizQuestions=shuffleQuestions();
+ document.getElementById('startScreen').style.display='none';
+ document.getElementById('quiz').style.display='block';
+ renderQuestion();
+ interval=setInterval(()=>{remaining--;updateTimer();if(remaining<=0)finishQuiz(true)},1000);
+}
+function updateTimer(){
+ const m=String(Math.floor(remaining/60)).padStart(2,'0'),s=String(remaining%60).padStart(2,'0');
+ document.getElementById('timer').textContent=`Temps restant : ${m}:${s}`;
+ if(remaining<=300)document.getElementById('timer').style.color='#c23b45';
+}
+function renderQuestion(){
+ const q=quizQuestions[current];
+ document.getElementById('counter').textContent=`Question ${current+1} / ${quizQuestions.length}`;
+ document.getElementById('topic').textContent=q.topic;
+ document.getElementById('questionText').textContent=q.q;
+ document.getElementById('progress').style.width=((current+1)/quizQuestions.length*100)+'%';
+ const area=document.getElementById('answers');area.innerHTML='';
+ q.a.forEach((choice,i)=>{
+  const label=document.createElement('label');label.className='answer'+(answers[current]===i?' selected':'');
+  const radio=document.createElement('input');radio.type='radio';radio.name='answer';radio.checked=answers[current]===i;
+  radio.addEventListener('change',()=>{answers[current]=i;renderQuestion();});
+  const span=document.createElement('span');span.textContent=String.fromCharCode(65+i)+'. '+choice;
+  label.appendChild(radio);label.appendChild(span);area.appendChild(label);
+ });
+ document.getElementById('prevBtn').disabled=current===0;
+ document.getElementById('nextBtn').style.display=current===quizQuestions.length-1?'none':'inline-block';
+ document.getElementById('finishBtn').textContent=current===quizQuestions.length-1?'Terminer le QCM':'Terminer le QCM';
+}
+function move(direction){current=Math.max(0,Math.min(quizQuestions.length-1,current+direction));renderQuestion();}
+function finishQuiz(timeUp=false){
+ if(submitted)return;
+ if(!timeUp && !confirm('Voulez-vous vraiment terminer le QCM ?'))return;
+ submitted=true;clearInterval(interval);
+ let correct=0,wrong=0,blank=0;
+ quizQuestions.forEach((q,i)=>{if(answers[i]===undefined)blank++;else if(answers[i]===q.c)correct++;else wrong++;});
+ document.getElementById('quiz').style.display='none';
+ document.getElementById('result').style.display='block';
+ document.getElementById('studentResult').textContent=(document.getElementById('studentName').value.trim()||'Élève')+(timeUp?' · Temps écoulé':'');
+ document.getElementById('score').textContent=`${correct} / ${quizQuestions.length}`;
+ document.getElementById('correctCount').textContent=correct;
+ document.getElementById('wrongCount').textContent=wrong;
+ document.getElementById('blankCount').textContent=blank;
+ const pct=correct/quizQuestions.length*100;
+ document.getElementById('appreciation').textContent=pct>=90?'Excellent travail !':pct>=75?'Très bien !':pct>=50?'Bon travail, continue tes efforts.':'Continue à réviser les cours et entraîne-toi encore.';
+ const review=document.getElementById('review');review.innerHTML='';
+ quizQuestions.forEach((q,i)=>{
+  const div=document.createElement('div');div.className='review';
+  const chosen=answers[i]===undefined?'Aucune réponse':q.a[answers[i]];
+  const ok=answers[i]===q.c;
+  div.innerHTML=`<p><strong>Question ${i+1} – ${escapeHtml(q.topic)}</strong></p>`;
+  const qp=document.createElement('p');qp.textContent=q.q;div.appendChild(qp);
+  const ap=document.createElement('p');ap.className=ok?'good':'bad';ap.textContent=(ok?'Bonne réponse : ':'Réponse donnée : ')+chosen;div.appendChild(ap);
+  const cp=document.createElement('p');cp.className='good';cp.textContent='Réponse correcte : '+q.a[q.c];div.appendChild(cp);
+  const ep=document.createElement('p');ep.textContent='Explication : '+q.e;div.appendChild(ep);
+  review.appendChild(div);
+ });
+ window.scrollTo(0,0);
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+function toggleFullscreen(){
+ if(!document.fullscreenElement){document.documentElement.requestFullscreen?.().catch(()=>{});}
+ else{document.exitFullscreen?.();}
+}
+</script>
+</body>
+</html>
