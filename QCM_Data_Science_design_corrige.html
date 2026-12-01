@@ -156,7 +156,7 @@ input[type=radio]{width:16px;height:16px;vertical-align:-2px}
 <div id="start" class="card">
 <p>NumPy · Pandas · Statistiques et nettoyage · Data visualisation · Représentation des variables</p>
 <ul class="rules">
-<li>Durée : 4 secondes (mode test) ; le test se termine automatiquement à la fin du temps.</li>
+<li>Durée : 1 heure; le test se termine automatiquement à la fin du temps.</li>
 <li>40 questions réparties en rubriques (NumPy, Pandas, statistiques, visualisation…)</li>
 <li>Une seule réponse correcte par question ; 0,5 point par bonne réponse (total /20), pas de point négatif</li>
 <li>Saisissez votre nom avant de commencer.</li>
@@ -165,7 +165,7 @@ input[type=radio]{width:16px;height:16px;vertical-align:-2px}
 <button id="go">Commencer le QCM</button>
 </div>
 <div id="quiz" hidden>
-<div id="bar"><span id="prog">0 / 40 répondues</span><span id="t">00:04</span></div>
+<div id="bar"><span id="prog">0 / 40 répondues</span><span id="t">60:00</span></div>
 <div id="pbw"><div id="pf"></div></div>
 <div id="rub"></div>
 <div id="qs"></div>
@@ -253,7 +253,7 @@ it=[];var H={};
 sh(G.map(function(_,k){return k})).forEach(function(k){H[it.length]=N[k];sh(G[k]).forEach(function(x){it.push(x)})});
 S=H;K=it.map(function(x){return x[1]}).join("");Q=it.map(function(x){return x[2]});
 })();
-var L="ABCD",ans=[],left=4,tm=null,done=false,cards=[],cur=0;
+var L="ABCD",ans=[],left=3600,tm=null,done=false,cards=[],cur=0;
 function $(i){return document.getElementById(i)}
 function mk(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
 function build(){
