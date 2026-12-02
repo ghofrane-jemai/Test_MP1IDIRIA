@@ -369,7 +369,9 @@ let presenceHeartbeat = null;
 // Envoyer un événement à Supabase
 async function sendPresence(status, score = null) {
 
-    if (!sessionToken) return;
+    if (!sessionToken) {
+        throw new Error("Aucun identifiant de session.");
+    }
 
     const row = {
         student_name: studentName,
@@ -385,13 +387,18 @@ async function sendPresence(status, score = null) {
         row.total_questions = Q.length;
     }
 
-    const { error } = await db
+    const { data, error } = await db
         .from('qcm_sessions')
-        .insert(row);
+        .insert(row)
+        .select();
 
     if (error) {
-        console.error('Erreur Supabase :', error.message);
+        console.error("Erreur d'insertion Supabase :", error);
+        throw error;
     }
+
+    console.log("Présence enregistrée :", data);
+    return data;
 }
 
 
