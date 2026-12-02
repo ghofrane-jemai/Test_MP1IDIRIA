@@ -177,6 +177,7 @@ input[type=radio]{width:16px;height:16px;vertical-align:-2px}
 <div id="rev"></div>
 </div>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 var S={0:"NumPy",7:"Pandas – partie 1",12:"Pandas – partie 2",19:"Statistiques et nettoyage",27:"Data visualisation",33:"Représentation des variables"};
 var K="BCDCDABBCD"+"ABCCABDBCC"+"BADBACDACB"+"DACBDACBDA";
@@ -297,6 +298,7 @@ function finish(){
  $("who").textContent=nom?nom:"Résultat";
  $("sc").textContent=(ok*0.5).toFixed(1).replace(".",",")+" / 20";
  $("det").textContent=ok+" bonnes réponses sur 40";
+ finishPresence(ok * 0.5);
  $("quiz").hidden=true;$("res").hidden=false;window.scrollTo(0,0);
 }
 function show(i){
@@ -311,9 +313,34 @@ function show(i){
 }
 $("prev").onclick=function(){show(cur-1)};
 $("next").onclick=function(){show(cur+1)};
-$("go").onclick=function(){
- build();show(0);$("start").hidden=true;$("quiz").hidden=false;
- tm=setInterval(tick,1000);
+$("go").onclick = async function () {
+    const name = $("nom").value.trim();
+
+    if (!name) {
+        alert("Veuillez saisir votre nom et prénom.");
+        $("nom").focus();
+        return;
+    }
+
+    $("go").disabled = true;
+
+    try {
+        await startPresence(name);
+
+        build();
+        show(0);
+
+        $("start").hidden = true;
+        $("quiz").hidden = false;
+
+        tm = setInterval(tick, 1000);
+
+    } catch (error) {
+        console.error("Erreur au démarrage :", error);
+        alert("Une erreur est survenue. Veuillez réessayer.");
+    } finally {
+        $("go").disabled = false;
+    }
 };
 $("fin").onclick=function(){
  var n=ans.filter(function(a){return a!=null}).length;
