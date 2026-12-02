@@ -320,6 +320,50 @@ $("fin").onclick=function(){
  if(n<40&&!confirm("Il reste "+(40-n)+" question(s) sans réponse. Terminer quand même ?"))return;
  finish();
 };
-</script>
-</body>
-</html>
+const SUPABASE_URL = 'https://uzcstjwpgtjmrqwsarmj.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_dru85x7ZwrWR-WspnxNlOQ_wQ55a-AO';
+const supabaseReady = SUPABASE_URL.startsWith('https://') && SUPABASE_ANON_KEY !== 'COLLER_ICI_CLE_PUBLIQUE';
+const db = supabaseReady ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+const bank=[["L'informatique permet principalement de :", ["Traiter, stocker et transmettre des informations", "Réparer uniquement les écrans", "Créer uniquement des jeux vidéo"], 0, "L'informatique permet de traiter, stocker et transmettre l'information."], ["Lequel est une information personnelle ?", ["La couleur d'un logiciel", "Le numéro de téléphone d'un élève", "Le nom d'une marque"], 1, "Un numéro de téléphone peut identifier ou permettre de contacter une personne."], ["Le cyberharcèlement est :", ["Une panne de connexion", "Un harcèlement réalisé à l'aide d'outils numériques", "Un jeu en ligne"], 1, "Il peut prendre la forme de messages répétés ou de contenus humiliants."], ["Des messages insultants sont envoyés chaque jour à un élève dans un groupe. Il s'agit probablement :", ["De cyberharcèlement", "D'une mise à jour", "D'un partage collaboratif"], 0, "La répétition de messages visant à humilier une personne peut constituer du cyberharcèlement."], ["Avant de partager une information étonnante, il faut :", ["La partager rapidement", "Vérifier sa source et sa date", "Changer son titre"], 1, "Il faut vérifier l'auteur, la source, la date et chercher une confirmation fiable."], ["La désinformation consiste à :", ["Diffuser des informations fausses ou trompeuses", "Protéger un fichier", "Enregistrer un document"], 0, "La désinformation correspond à la diffusion d'informations fausses ou trompeuses."], ["Quelle action protège les informations personnelles ?", ["Publier son adresse publiquement", "Partager son mot de passe", "Limiter les informations publiées en ligne"], 2, "Il faut éviter de publier des données personnelles."], ["Un inconnu demande ton mot de passe. Tu dois :", ["Le lui donner", "Refuser de le communiquer", "L'envoyer au groupe"], 1, "Un mot de passe doit rester confidentiel."], ["Un logiciel malveillant est :", ["Un programme conçu pour effectuer des actions nuisibles", "Un logiciel de dessin", "Un système d'exploitation"], 0, "Il est conçu pour nuire, espionner ou perturber un appareil ou ses données."], ["Quel logiciel malveillant se fait passer pour un programme utile ?", ["Cheval de Troie", "Pare-feu", "Traitement de texte"], 0, "Le cheval de Troie trompe l'utilisateur en se présentant comme légitime."], ["Quel logiciel malveillant peut se propager automatiquement sur un réseau ?", ["Ver", "Lecteur multimédia", "Antivirus"], 0, "Un ver peut se reproduire et se propager automatiquement."], ["Un virus informatique s'attache généralement :", ["À un fichier ou programme hôte", "À une imprimante", "À un écran tactile"], 0, "Un virus s'attache généralement à un fichier ou programme."], ["Un logiciel espion (spyware) cherche principalement à :", ["Collecter des informations à l'insu de l'utilisateur", "Améliorer le son", "Augmenter la capacité du disque"], 0, "Un spyware surveille l'activité ou collecte des informations sans accord."], ["Un ransomware peut :", ["Bloquer ou chiffrer des données et réclamer une rançon", "Nettoyer l'écran", "Créer une sauvegarde gratuite"], 0, "Un rançongiciel bloque l'accès aux données ou les chiffre."], ["La confidentialité signifie que :", ["Les informations sont accessibles aux personnes autorisées", "Les informations sont publiques", "Les données ne peuvent jamais être modifiées"], 0, "La confidentialité protège les informations contre les accès non autorisés."], ["L'intégrité des données signifie que les données :", ["Restent exactes et ne sont pas modifiées sans autorisation", "Sont visibles par tout le monde", "Sont supprimées chaque jour"], 0, "L'intégrité garantit que les données restent correctes et complètes."], ["La disponibilité signifie que :", ["Les services sont accessibles quand les utilisateurs autorisés en ont besoin", "Les données sont toujours secrètes", "Les fichiers sont imprimés"], 0, "La disponibilité garantit l'accès aux données et services au moment nécessaire."], ["Publier la photo d'un camarade sans son accord ne respecte pas :", ["La vie privée", "La capacité de stockage", "La disponibilité"], 0, "Il faut respecter la vie privée et demander l'accord avant de publier une photo."], ["Une pièce jointe inattendue vient d'un expéditeur inconnu. Il faut :", ["L'ouvrir immédiatement", "Ne pas l'ouvrir et vérifier l'expéditeur", "La transférer"], 1, "Une pièce jointe inconnue peut être dangereuse."], ["Quel comportement est responsable dans une communauté virtuelle ?", ["Insulter ceux qui ne sont pas d'accord", "Respecter les autres et réfléchir avant de publier", "Diffuser les informations privées d'un camarade"], 1, "Il faut respecter les autres et leur vie privée."]];
+let qs=[],ans=[],i=0,t=1800,timer=null,heartbeat=null,sessionToken=null,studentName='',studentClass='',startedAt=null,finished=false;
+function toggleFull(){if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()}
+function shuffle(a){a=[...a];for(let k=a.length-1;k>0;k--){let j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a}
+async function sendPresence(status, score=null){if(!db||!sessionToken)return;const row={student_name:studentName,student_class:studentClass,status,last_seen:new Date().toISOString(),started_at:startedAt,session_token:sessionToken};if(status==='completed'){row.finished_at=new Date().toISOString();if(score!==null){row.score=score;row.total_questions=qs.length}}const {error}=await db.from('qcm_sessions').insert(row);if(error)console.error('Erreur Supabase :',error.message)}
+window.addEventListener('pagehide', () => {
+    if (!db || !sessionToken || finished) return;
+
+    const row = {
+        student_name: studentName,
+        student_class: studentClass,
+        status: 'disconnected',
+        last_seen: new Date().toISOString(),
+        started_at: startedAt,
+        session_token: sessionToken
+    };
+
+    fetch(`${SUPABASE_URL}/rest/v1/qcm_sessions`, {
+        method: 'POST',
+        headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+            'Content-Type': 'application/json',
+            Prefer: 'return=minimal'
+        },
+        body: JSON.stringify(row),
+        keepalive: true
+    }).catch(console.error);
+});
+// À la fermeture de la page (notamment à la sortie de SEB), signaler une tentative interrompue.
+window.addEventListener('pagehide',()=>{if(!db||!sessionToken||finished)return;const row={student_name:studentName,student_class:studentClass,status:'disconnected',last_seen:new Date().toISOString(),started_at:startedAt,session_token:sessionToken};fetch(`${SUPABASE_URL}/rest/v1/qcm_sessions`,{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${SUPABASE_ANON_KEY}`,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(row),keepalive:true}).catch(()=>{});});
+async function start(){
+ if(!supabaseReady){alert('La configuration Supabase est incomplète. Contacte ton enseignant.');return}
+ studentName=document.getElementById('studentName').value.trim();studentClass=document.getElementById('studentClass').value.trim();if(!studentName||!studentClass){alert('Veuillez saisir votre nom et votre classe.');return}
+ sessionToken=crypto.randomUUID();startedAt=new Date().toISOString();finished=false;qs=shuffle(bank);ans=Array(qs.length).fill(null);i=0;t=1800;
+ await sendPresence('connected');heartbeat=setInterval(()=>sendPresence('connected'),20000);
+ document.getElementById('intro').style.display='none';document.getElementById('quiz').style.display='block';render();
+ timer=setInterval(()=>{t--;document.getElementById('clock').textContent=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');if(t<=0)finish()},1000);
+}
+function render(){let q=qs[i];document.getElementById('count').textContent=`Question ${i+1}/20`;document.getElementById('answered').textContent=`Réponses : ${ans.filter(x=>x!==null).length}/20`;document.getElementById('bar').style.width=((i+1)/20*100)+'%';document.getElementById('area').innerHTML=`<div class="question">${i+1}. ${q[0]}</div>`+q[1].map((v,n)=>`<label class="choice ${ans[i]===n?'sel':''}"><input type="radio" name="r" ${ans[i]===n?'checked':''} onchange="choose(${n})"> ${String.fromCharCode(65+n)}. ${v}</label>`).join('');document.getElementById('prev').disabled=i===0;document.getElementById('next').disabled=i===19}
+function choose(n){ans[i]=n;render()}function move(d){i+=d;render()}
+async function finish(){if(!qs.length||finished)return;finished=true;clearInterval(timer);clearInterval(heartbeat);let s=0;qs.forEach((q,n)=>{if(ans[n]===q[2])s++});await sendPresence('completed',s);document.getElementById('quiz').style.display='none';document.getElementById('result').style.display='block';document.getElementById('mark').textContent=`Note : ${s}/20`;document.getElementById('comment').textContent=s>=16?'Excellent travail !':s>=12?'Bon travail, continue tes efforts.':s>=10?'Résultat satisfaisant. Revois les explications.':'Revois les notions et les exemples du cours.';document.getElementById('saveStatus').textContent=db?'Tentative transmise à Supabase.':'Configuration Supabase manquante.';document.getElementById('review').innerHTML=qs.map((q,n)=>`<div class="review"><b>${n+1}. ${q[0]}</b><p class="${ans[n]===q[2]?'correct':'wrong'}">${ans[n]===q[2]?'Bonne réponse':'Réponse incorrecte ou non répondue'} – Réponse attendue : ${String.fromCharCode(65+q[2])}. ${q[1][q[2]]}</p><p class="small">${q[3]}</p></div>`).join('')}
+</script></body></html>

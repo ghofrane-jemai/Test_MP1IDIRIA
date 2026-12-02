@@ -1,13 +1,404 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Suivi QCM – Enseignant</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><style>body{margin:0;background:#f2f5fa;color:#202b3c;font:15px Arial}header{background:#173d78;color:white;padding:20px;text-align:center}main{max-width:1100px;margin:24px auto;padding:0 14px}.panel{background:white;padding:20px;border-radius:12px;margin-bottom:16px;box-shadow:0 2px 10px #0001}input{padding:11px;border:1px solid #cbd5e1;border-radius:7px;width:100%;box-sizing:border-box;margin:6px 0 12px}button{background:#2457a7;color:white;border:0;border-radius:8px;padding:11px 16px;font-weight:bold;cursor:pointer}.muted{color:#64748b;font-size:13px}.hidden{display:none}.stats{display:flex;gap:12px;flex-wrap:wrap}.stat{background:#eef4ff;padding:14px;border-radius:9px;min-width:130px}.stat b{font-size:24px;display:block}table{border-collapse:collapse;width:100%;background:white}th,td{text-align:left;padding:11px;border-bottom:1px solid #e2e8f0}th{background:#f8fafc}.online{color:#16834a;font-weight:bold}.offline{color:#bd3030;font-weight:bold}.tablewrap{overflow-x:auto}</style></head><body><header><h1>Tableau de bord – Suivi des QCM</h1><p>Accès réservé à l'enseignant</p></header><main>
-<section class="panel" id="login"><h2>Connexion enseignant</h2><label>Adresse e-mail</label><input id="email" type="email" autocomplete="username"><label>Mot de passe</label><input id="password" type="password" autocomplete="current-password"><button onclick="login()">Se connecter</button><p id="loginMsg" class="muted"></p></section>
-<section class="hidden" id="dashboard"><div class="panel"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2>Présences et résultats</h2><div><button onclick="loadData()">Actualiser</button> <button onclick="logout()">Déconnexion</button></div></div><div class="stats"><div class="stat"><b id="total">0</b>Élèves / tentatives</div><div class="stat"><b id="connected">0</b>Connectés</div><div class="stat"><b id="done">0</b>Terminés</div></div><p class="muted">Actualisation automatique toutes les 10 secondes. Un élève est considéré connecté si son dernier signal date de moins de 60 secondes.</p></div><div class="panel tablewrap"><table><thead><tr><th>Élève</th><th>Classe</th><th>Statut</th><th>Dernière activité</th><th>Note</th></tr></thead><tbody id="rows"><tr><td colspan="5">Aucune donnée.</td></tr></tbody></table></div><p id="dataMsg" class="muted"></p></section></main>
+
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Suivi QCM – Enseignant</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+body{margin:0;background:#f2f5fa;color:#202b3c;font:15px Arial}
+header{background:#173d78;color:white;padding:20px;text-align:center}
+main{max-width:1100px;margin:24px auto;padding:0 14px}
+.panel{background:white;padding:20px;border-radius:12px;margin-bottom:16px;box-shadow:0 2px 10px #0001}
+input{padding:11px;border:1px solid #cbd5e1;border-radius:7px;width:100%;box-sizing:border-box;margin:6px 0 12px}
+button{background:#2457a7;color:white;border:0;border-radius:8px;padding:11px 16px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+.muted{color:#64748b;font-size:13px}
+.hidden{display:none}
+.stats{display:flex;gap:12px;flex-wrap:wrap}
+.stat{background:#eef4ff;padding:14px;border-radius:9px;min-width:130px}
+.stat b{font-size:24px;display:block}
+table{border-collapse:collapse;width:100%;background:white}
+th,td{text-align:left;padding:11px;border-bottom:1px solid #e2e8f0}
+th{background:#f8fafc}
+.online{color:#16834a;font-weight:bold}
+.offline{color:#bd3030;font-weight:bold}
+.tablewrap{overflow-x:auto}
+.realtime{color:#16834a;font-weight:bold}
+.realtime.off{color:#bd3030}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>Tableau de bord – Suivi des QCM</h1>
+<p>Accès réservé à l'enseignant</p>
+</header>
+
+<main>
+
+<section class="panel" id="login">
+<h2>Connexion enseignant</h2>
+
+<label>Adresse e-mail</label>
+<input id="email" type="email" autocomplete="username">
+
+<label>Mot de passe</label>
+<input id="password" type="password" autocomplete="current-password">
+
+<button id="loginBtn" onclick="login()">Se connecter</button>
+<p id="loginMsg" class="muted"></p>
+</section>
+
+<section class="hidden" id="dashboard">
+
+<div class="panel">
+
+<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+<h2>Présences et résultats</h2>
+
+<div>
+<button onclick="loadData()">Actualiser</button>
+<button onclick="logout()">Déconnexion</button>
+</div>
+</div>
+
+<div class="stats">
+<div class="stat"><b id="total">0</b>Élèves / tentatives</div>
+<div class="stat"><b id="connected">0</b>Connectés</div>
+<div class="stat"><b id="done">0</b>Terminés</div>
+</div>
+
+<p class="muted">
+Actualisation automatique grâce à Supabase Realtime.
+</p>
+
+<p id="connectionStatus" class="realtime">
+● Connexion en cours...
+</p>
+
+</div>
+
+<div class="panel tablewrap">
+<table>
+<thead>
+<tr>
+<th>Élève</th>
+<th>Classe</th>
+<th>Statut</th>
+<th>Dernière activité</th>
+<th>Note</th>
+</tr>
+</thead>
+
+<tbody id="rows">
+<tr><td colspan="5">Aucune donnée.</td></tr>
+</tbody>
+</table>
+</div>
+
+<p id="dataMsg" class="muted"></p>
+
+</section>
+</main>
+
 <script>
-// Utilise la même URL et la même clé publique que le QCM.
-const SUPABASE_URL='https://uzcstjwpgtjmrqwsarmj.supabase.co';const SUPABASE_ANON_KEY='sb_publishable_dru85x7ZwrWR-WspnxNlOQ_wQ55a-AO';
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);let refreshTimer=null;
-async function login(){const email=document.getElementById('email').value.trim(),password=document.getElementById('password').value;const msg=document.getElementById('loginMsg');const {error}=await db.auth.signInWithPassword({email,password});if(error){msg.textContent='Connexion impossible : '+error.message;return}document.getElementById('login').classList.add('hidden');document.getElementById('dashboard').classList.remove('hidden');await loadData();refreshTimer=setInterval(loadData,100)}
-async function logout(){clearInterval(refreshTimer);await db.auth.signOut();document.getElementById('dashboard').classList.add('hidden');document.getElementById('login').classList.remove('hidden')}
-async function loadData(){const {data,error}=await db.from('qcm_sessions').select('id,student_name,student_class,status,last_seen,started_at,finished_at,session_token,score,total_questions').order('last_seen',{ascending:false}).limit(1000);if(error){document.getElementById('dataMsg').textContent='Erreur de lecture : '+error.message;return}const latest=new Map();for(const r of data||[]){const key=r.session_token||r.id;if(!latest.has(key))latest.set(key,r)}const records=[...latest.values()].sort((a,b)=>new Date(b.last_seen)-new Date(a.last_seen));const now=Date.now();let online=0,done=0;document.getElementById('rows').innerHTML=records.map(r=>{const fresh=now-new Date(r.last_seen).getTime()<60000;const isDone=!!r.finished_at||r.status==='completed';const isOnline=fresh&&r.status==='connected';if(isOnline)online++;if(isDone)done++;const status=isDone?'Terminé':isOnline?'Connecté':'Déconnecté';const note=r.score===null||r.score===undefined?'—':`${r.score}/${r.total_questions||20}`;return `<tr><td>${escapeHtml(r.student_name)}</td><td>${escapeHtml(r.student_class)}</td><td class="${isOnline?'online':'offline'}">${status}</td><td>${new Date(r.last_seen).toLocaleString('fr-FR')}</td><td>${note}</td></tr>`}).join('')||'<tr><td colspan="5">Aucune présence enregistrée.</td></tr>';document.getElementById('total').textContent=records.length;document.getElementById('connected').textContent=online;document.getElementById('done').textContent=done;document.getElementById('dataMsg').textContent='Dernière actualisation : '+new Date().toLocaleTimeString('fr-FR')}
-function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-(async()=>{const {data}=await db.auth.getSession();if(data.session){document.getElementById('login').classList.add('hidden');document.getElementById('dashboard').classList.remove('hidden');await loadData();refreshTimer=setInterval(loadData,10000)}})();
-</script></body></html>
+
+// Configuration Supabase
+const SUPABASE_URL = 'https://uzcstjwpgtjmrqwsarmj.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_dru85x7ZwrWR-WspnxNlOQ_wQ55a-A';
+
+const db = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_ANON_KEY
+);
+
+let realtimeChannel = null;
+let refreshTimer = null;
+let loading = false;
+
+
+// Connexion enseignant
+async function login() {
+
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    const msg = document.getElementById('loginMsg');
+    const btn = document.getElementById('loginBtn');
+
+    if (!email || !password) {
+        msg.textContent = 'Veuillez saisir votre e-mail et votre mot de passe.';
+        return;
+    }
+
+    btn.disabled = true;
+    msg.textContent = 'Connexion en cours...';
+
+    const { error } = await db.auth.signInWithPassword({
+        email,
+        password
+    });
+
+    btn.disabled = false;
+
+    if (error) {
+        msg.textContent = 'Connexion impossible : ' + error.message;
+        return;
+    }
+
+    document.getElementById('login').classList.add('hidden');
+    document.getElementById('dashboard').classList.remove('hidden');
+
+    await startRealtime();
+}
+
+
+// Démarrer le suivi en temps réel
+async function startRealtime() {
+
+    // Supprimer un ancien abonnement s'il existe
+    if (realtimeChannel) {
+        await db.removeChannel(realtimeChannel);
+        realtimeChannel = null;
+    }
+
+    // Charger les données initiales
+    await loadData();
+
+    // S'abonner aux changements de qcm_sessions
+    realtimeChannel = db
+        .channel('qcm_sessions_realtime')
+        .on(
+            'postgres_changes',
+            {
+                event: '*',
+                schema: 'public',
+                table: 'qcm_sessions'
+            },
+            async (payload) => {
+
+                console.log('Modification Supabase détectée :', payload);
+
+                // Recharger immédiatement les données
+                await loadData();
+            }
+        )
+        .subscribe((status) => {
+
+            const statusElement = document.getElementById('connectionStatus');
+
+            if (status === 'SUBSCRIBED') {
+
+                statusElement.textContent =
+                    '● Suivi en temps réel activé';
+
+                statusElement.className = 'realtime';
+
+            } else if (
+                status === 'CHANNEL_ERROR' ||
+                status === 'TIMED_OUT' ||
+                status === 'CLOSED'
+            ) {
+
+                statusElement.textContent =
+                    '● Connexion temps réel interrompue';
+
+                statusElement.className = 'realtime off';
+
+            } else {
+
+                statusElement.textContent =
+                    '● Connexion en cours...';
+
+                statusElement.className = 'realtime';
+            }
+        });
+
+    // Actualisation de secours toutes les 30 secondes
+    clearInterval(refreshTimer);
+
+    refreshTimer = setInterval(() => {
+        loadData();
+    }, 30000);
+}
+
+
+// Déconnexion
+async function logout() {
+
+    clearInterval(refreshTimer);
+    refreshTimer = null;
+
+    if (realtimeChannel) {
+        await db.removeChannel(realtimeChannel);
+        realtimeChannel = null;
+    }
+
+    await db.auth.signOut();
+
+    document.getElementById('dashboard').classList.add('hidden');
+    document.getElementById('login').classList.remove('hidden');
+
+    document.getElementById('password').value = '';
+    document.getElementById('loginMsg').textContent = '';
+}
+
+
+// Récupérer et afficher les données
+async function loadData() {
+
+    if (loading) return;
+
+    loading = true;
+
+    try {
+
+        const { data, error } = await db
+            .from('qcm_sessions')
+            .select(`
+                id,
+                student_name,
+                student_class,
+                status,
+                last_seen,
+                started_at,
+                finished_at,
+                session_token,
+                score,
+                total_questions
+            `)
+            .order('last_seen', { ascending: false })
+            .limit(1000);
+
+        if (error) {
+            document.getElementById('dataMsg').textContent =
+                'Erreur de lecture : ' + error.message;
+            return;
+        }
+
+        // Garder uniquement la dernière ligne de chaque session
+        const latest = new Map();
+
+        for (const r of data || []) {
+
+            const key = r.session_token || r.id;
+
+            if (!latest.has(key)) {
+                latest.set(key, r);
+            }
+        }
+
+        const records = [...latest.values()].sort((a, b) => {
+            return new Date(b.last_seen || 0) - new Date(a.last_seen || 0);
+        });
+
+        const now = Date.now();
+
+        let online = 0;
+        let done = 0;
+
+        document.getElementById('rows').innerHTML =
+            records.map(r => {
+
+                const lastSeen = r.last_seen
+                    ? new Date(r.last_seen).getTime()
+                    : 0;
+
+                const fresh = lastSeen > 0 &&
+                    now - lastSeen < 60000;
+
+                const isDone =
+                    !!r.finished_at || r.status === 'completed';
+
+                const isOnline =
+                    fresh && r.status === 'connected' && !isDone;
+
+                if (isOnline) online++;
+                if (isDone) done++;
+
+                const status = isDone
+                    ? 'Terminé'
+                    : isOnline
+                        ? 'Connecté'
+                        : 'Déconnecté';
+
+                const note =
+                    r.score === null || r.score === undefined
+                        ? '—'
+                        : `${r.score}/${r.total_questions || 20}`;
+
+                const activity = r.last_seen
+                    ? new Date(r.last_seen).toLocaleString('fr-FR')
+                    : '—';
+
+                return `
+                    <tr>
+                        <td>${escapeHtml(r.student_name)}</td>
+                        <td>${escapeHtml(r.student_class)}</td>
+                        <td class="${isOnline ? 'online' : 'offline'}">
+                            ${status}
+                        </td>
+                        <td>${activity}</td>
+                        <td>${escapeHtml(note)}</td>
+                    </tr>
+                `;
+
+            }).join('') ||
+            '<tr><td colspan="5">Aucune présence enregistrée.</td></tr>';
+
+        document.getElementById('total').textContent = records.length;
+        document.getElementById('connected').textContent = online;
+        document.getElementById('done').textContent = done;
+
+        document.getElementById('dataMsg').textContent =
+            'Dernière actualisation : ' +
+            new Date().toLocaleTimeString('fr-FR');
+
+    } catch (err) {
+
+        document.getElementById('dataMsg').textContent =
+            'Erreur : ' + err.message;
+
+    } finally {
+
+        loading = false;
+    }
+}
+
+
+// Protection contre l'injection HTML
+function escapeHtml(v) {
+
+    return String(v ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    }[c]));
+}
+
+
+// Restaurer la session enseignant
+(async () => {
+
+    const { data, error } = await db.auth.getSession();
+
+    if (!error && data.session) {
+
+        document.getElementById('login').classList.add('hidden');
+        document.getElementById('dashboard').classList.remove('hidden');
+
+        await startRealtime();
+    }
+
+})();
+
+</script>
+
+</body>
+</html>
