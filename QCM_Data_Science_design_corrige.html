@@ -278,28 +278,100 @@ function tick(){
  if(left<=300)$("t").className="low";
  if(left<=0)finish();
 }
-function finish(){
- if(done)return;done=true;clearInterval(tm);
- var ok=0,rev=$("rev");
- Q.forEach(function(q,i){
-  var good=L.indexOf(K[i]),c=mk("div","card q");
-  if(S[i])rev.appendChild(mk("h2",0,S[i]));
-  c.appendChild(mk("p",0,"Q"+(i+1)+". "+q[0]));
-  for(var k=0;k<4;k++){
-   var cls="";if(k==good)cls="ok";else if(ans[i]==k)cls="ko";
-   var lb=mk("label",cls,L[k]+") "+q[k+1]+(k==good?"  ✓":(ans[i]==k?"  ✗":"")));
-   lb.style.cursor="default";c.appendChild(lb);
-  }
-  if(ans[i]==null)c.appendChild(mk("div","mu","Sans réponse. Bonne réponse : "+K[i]));
-  if(ans[i]==good)ok++;
-  rev.appendChild(c);
- });
- var nom=$("nom").value.trim();
- $("who").textContent=nom?nom:"Résultat";
- $("sc").textContent=(ok*0.5).toFixed(1).replace(".",",")+" / 20";
- $("det").textContent=ok+" bonnes réponses sur 40";
- finishPresence(ok * 0.5);
- $("quiz").hidden=true;$("res").hidden=false;window.scrollTo(0,0);
+async function finish() {
+    if (done) return;
+
+    // Empêcher une deuxième validation
+    done = true;
+    clearInterval(tm);
+
+    // Calculer le nombre de bonnes réponses
+    var ok = 0;
+    var rev = $("rev");
+
+    // Construire la correction détaillée
+    Q.forEach(function(q, i) {
+        var good = L.indexOf(K[i]);
+        var c = mk("div", "card q");
+
+        if (S[i]) {
+            rev.appendChild(mk("h2", 0, S[i]));
+        }
+
+        c.appendChild(mk("p", 0, "Q" + (i + 1) + ". " + q[0]));
+
+        for (var k = 0; k < 4; k++) {
+            var cls = "";
+
+            if (k == good) {
+                cls = "ok";
+            } else if (ans[i] == k) {
+                cls = "ko";
+            }
+
+            var lb = mk(
+                "label",
+                cls,
+                L[k] + ") " + q[k + 1] +
+                (k == good ? "  ✓" : (ans[i] == k ? "  ✗" : ""))
+            );
+
+            lb.style.cursor = "default";
+            c.appendChild(lb);
+        }
+
+        if (ans[i] == null) {
+            c.appendChild(
+                mk("div", "mu", "Sans réponse. Bonne réponse : " + K[i])
+            );
+        }
+
+        if (ans[i] == good) {
+            ok++;
+        }
+
+        rev.appendChild(c);
+    });
+
+    // Calcul de la note sur 20
+    var score = ok * 0.5;
+
+    // Afficher les résultats
+    var nom = $("nom").value.trim();
+
+    $("who").textContent = nom ? nom : "Résultat";
+
+    $("sc").textContent =
+        score.toFixed(1).replace(".", ",") + " / 20";
+
+    $("det").textContent =
+        ok + " bonnes réponses sur 40";
+
+    // Enregistrer le résultat dans Supabase
+    try {
+        await finishPresence(score);
+
+        console.log(
+            "QCM terminé. Note enregistrée dans Supabase :",
+            score
+        );
+
+    } catch (error) {
+        console.error(
+            "Erreur lors de l'enregistrement du résultat :",
+            error
+        );
+
+        alert(
+            "Attention : votre résultat n'a pas pu être enregistré. Prévenez l'enseignant."
+        );
+    }
+
+    // Afficher l'écran final
+    $("quiz").hidden = true;
+    $("res").hidden = false;
+
+    window.scrollTo(0, 0);
 }
 function show(i){
  cur=i;cards.forEach(function(c,j){c.hidden=j!=i});
@@ -366,7 +438,6 @@ let startedAt = null;
 let presenceHeartbeat = null;
 
 
-// Envoyer un événement à Supabase
 async function sendPresence(status, score = null) {
     const { error } = await db.rpc('upsert_qcm_presence', {
         p_student_name: studentName,
@@ -381,7 +452,6 @@ async function sendPresence(status, score = null) {
     }
 
     console.log("Présence mise à jour :", studentName, status);
-    return true;
 }
 
 // Démarrer le suivi de présence
@@ -398,11 +468,10 @@ async function startPresence(name) {
     startedAt = new Date().toISOString();
 
     await sendPresence('connected');
-
     presenceHeartbeat = setInterval(() => {
-        if (!done) {
-            sendPresence('connected');
-        }
+    if (!done) {
+        sendPresence('connected').catch(console.error);
+    }
     }, 20000);
 
     return true;
@@ -411,9 +480,6 @@ async function startPresence(name) {
 
 // Terminer le suivi
 async function finishPresence(score) {
-
-    if (!sessionToken) return;
-
     clearInterval(presenceHeartbeat);
     presenceHeartbeat = null;
 
@@ -423,28 +489,25 @@ async function finishPresence(score) {
 
 // Signaler une fermeture de page ou une sortie de SEB
 window.addEventListener('pagehide', () => {
-
     if (!sessionToken || done) return;
 
-    const row = {
-        student_name: studentName,
-        status: 'disconnected',
-        last_seen: new Date().toISOString(),
-        started_at: startedAt,
-        session_token: sessionToken
-    };
-
-    fetch(`${SUPABASE_URL}/rest/v1/qcm_sessions`, {
+    fetch(`${SUPABASE_URL}/rest/v1/rpc/upsert_qcm_presence`, {
         method: 'POST',
         headers: {
             apikey: SUPABASE_ANON_KEY,
             Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-            'Content-Type': 'application/json',
-            Prefer: 'return=minimal'
+            'Content-Type': 'application/json'
         },
-        body: JSON.stringify(row),
+        body: JSON.stringify({
+            p_student_name: studentName,
+            p_status: 'disconnected',
+            p_score: null,
+            p_total_questions: null
+        }),
         keepalive: true
-    }).catch(console.error);
+    }).catch(error => {
+        console.error("Erreur de déconnexion :", error);
+    });
 });
 
 </script>
