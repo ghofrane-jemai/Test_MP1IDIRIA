@@ -414,10 +414,22 @@ $("go").onclick = async function () {
         $("go").disabled = false;
     }
 };
-$("fin").onclick=function(){
- var n=ans.filter(function(a){return a!=null}).length;
- if(n<40&&!confirm("Il reste "+(40-n)+" question(s) sans réponse. Terminer quand même ?"))return;
- finish();
+$("fin").onclick = function() {
+    const answered = ans.filter(a => a !== null).length;
+    const unanswered = Q.length - answered;
+
+    if (unanswered > 0) {
+        const confirmFinish = confirm(
+            "Il reste " + unanswered +
+            " question(s) sans réponse.\n\n" +
+            "Les questions sans réponse auront 0 point.\n" +
+            "Voulez-vous terminer le test ?"
+        );
+
+        if (!confirmFinish) return;
+    }
+
+    finish();
 };
 
 // ==========================================
