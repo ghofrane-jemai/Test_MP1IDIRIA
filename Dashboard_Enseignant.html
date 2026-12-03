@@ -312,7 +312,7 @@ async function loadData() {
                 const note =
                     r.score === null || r.score === undefined
                         ? '—'
-                        : `${r.score}/${r.total_questions || 20}`;
+                        : `${r.score}/${20}`;
 
                 const activity = r.last_seen
                     ? new Date(r.last_seen).toLocaleString('fr-FR')
