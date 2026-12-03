@@ -281,15 +281,13 @@ function tick(){
 async function finish() {
     if (done) return;
 
-    // Empêcher une deuxième validation
     done = true;
     clearInterval(tm);
 
-    // Calculer le nombre de bonnes réponses
+    // Calcul de la note
     var ok = 0;
     var rev = $("rev");
 
-    // Construire la correction détaillée
     Q.forEach(function(q, i) {
         var good = L.indexOf(K[i]);
         var c = mk("div", "card q");
@@ -312,8 +310,8 @@ async function finish() {
             var lb = mk(
                 "label",
                 cls,
-                L[k] + ") " + q[k + 1] +
-                (k == good ? "  ✓" : (ans[i] == k ? "  ✗" : ""))
+                L[k] + ")" + q[k + 1] +
+                (k == good ? " ✓" : (ans[i] == k ? " ✗" : ""))
             );
 
             lb.style.cursor = "default";
@@ -326,48 +324,38 @@ async function finish() {
             );
         }
 
-        if (ans[i] == good) {
+        if (ans[i] === good) {
             ok++;
         }
 
         rev.appendChild(c);
     });
 
-    // Calcul de la note sur 20
+    // Note sur 20 : une question sans réponse vaut 0
     var score = ok * 0.5;
 
-    // Afficher les résultats
     var nom = $("nom").value.trim();
 
     $("who").textContent = nom ? nom : "Résultat";
+    $("sc").textContent = score.toFixed(1).replace(".", ",") + " / 20";
+    $("det").textContent = ok + " bonnes réponses sur 40";
 
-    $("sc").textContent =
-        score.toFixed(1).replace(".", ",") + " / 20";
-
-    $("det").textContent =
-        ok + " bonnes réponses sur 40";
-
-    // Enregistrer le résultat dans Supabase
+    // Enregistrement dans Supabase AVANT de terminer
     try {
         await finishPresence(score);
 
-        console.log(
-            "QCM terminé. Note enregistrée dans Supabase :",
-            score
-        );
+        console.log("Résultat enregistré :", score + "/20");
 
     } catch (error) {
-        console.error(
-            "Erreur lors de l'enregistrement du résultat :",
-            error
-        );
+        console.error("Erreur d'enregistrement :", error);
 
         alert(
-            "Attention : votre résultat n'a pas pu être enregistré. Prévenez l'enseignant."
+            "Attention : la note n'a pas été enregistrée dans Supabase. " +
+            "Prévenez l'enseignant."
         );
     }
 
-    // Afficher l'écran final
+    // Afficher le résultat
     $("quiz").hidden = true;
     $("res").hidden = false;
 
@@ -451,6 +439,10 @@ let presenceHeartbeat = null;
 
 
 async function sendPresence(status, score = null) {
+    if (!sessionToken) {
+        throw new Error("Aucune session active.");
+    }
+
     const { error } = await db.rpc('upsert_qcm_presence', {
         p_student_name: studentName,
         p_status: status,
@@ -492,6 +484,10 @@ async function startPresence(name) {
 
 // Terminer le suivi
 async function finishPresence(score) {
+    if (!sessionToken) {
+        throw new Error("Aucune session active.");
+    }
+
     clearInterval(presenceHeartbeat);
     presenceHeartbeat = null;
 
