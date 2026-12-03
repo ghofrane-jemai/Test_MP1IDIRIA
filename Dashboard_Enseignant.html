@@ -277,22 +277,7 @@ async function loadData() {
                 'Erreur de lecture : ' + error.message;
             return;
         }
-
-        // Garder uniquement la dernière ligne de chaque session
-        const latest = new Map();
-
-        for (const r of data || []) {
-
-            const key = r.session_token || r.id;
-
-            if (!latest.has(key)) {
-                latest.set(key, r);
-            }
-        }
-
-        const records = [...latest.values()].sort((a, b) => {
-            return new Date(b.last_seen || 0) - new Date(a.last_seen || 0);
-        });
+        const records = data || [];
 
         const now = Date.now();
 

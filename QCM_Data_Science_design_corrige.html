@@ -368,34 +368,19 @@ let presenceHeartbeat = null;
 
 // Envoyer un événement à Supabase
 async function sendPresence(status, score = null) {
-    if (!sessionToken) {
-        throw new Error("Aucun identifiant de session.");
-    }
-
-    const row = {
-        student_name: studentName,
-        status: status,
-        last_seen: new Date().toISOString(),
-        started_at: startedAt,
-        session_token: sessionToken
-    };
-
-    if (status === 'completed') {
-        row.finished_at = new Date().toISOString();
-        row.score = score;
-        row.total_questions = Q.length;
-    }
-
-    const { error } = await db
-        .from('qcm_sessions')
-        .insert(row);
+    const { error } = await db.rpc('upsert_qcm_presence', {
+        p_student_name: studentName,
+        p_status: status,
+        p_score: status === 'completed' ? score : null,
+        p_total_questions: status === 'completed' ? Q.length : null
+    });
 
     if (error) {
-        console.error("Erreur d'insertion Supabase :", error);
+        console.error("Erreur Supabase :", error);
         throw error;
     }
 
-    console.log("Présence enregistrée :", status);
+    console.log("Présence mise à jour :", studentName, status);
     return true;
 }
 
