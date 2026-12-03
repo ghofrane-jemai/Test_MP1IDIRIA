@@ -88,7 +88,6 @@ Actualisation automatique grâce à Supabase Realtime.
 <thead>
 <tr>
 <th>Élève</th>
-<th>Classe</th>
 <th>Statut</th>
 <th>Dernière activité</th>
 <th>Note</th>
@@ -262,7 +261,6 @@ async function loadData() {
             .select(`
                 id,
                 student_name,
-                student_class,
                 status,
                 last_seen,
                 started_at,
@@ -338,7 +336,6 @@ async function loadData() {
                 return `
                     <tr>
                         <td>${escapeHtml(r.student_name)}</td>
-                        <td>${escapeHtml(r.student_class)}</td>
                         <td class="${isOnline ? 'online' : 'offline'}">
                             ${status}
                         </td>
